@@ -1,0 +1,113 @@
+---
+title: "Script Documentation: Synthetic Retail KPI Summary (`retail_kpi_summary.R`)"
+author: "Harpreet Hayer (Student ID: 664432833)"
+date: "BDA400 — Data Science Tools and Techniques | Assignment 1"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: false
+    highlight: tango
+---
+
+> **AI Assistance Declaration:** I used Google Gemini (Gemini 2.5 Pro, Jan 2027) for Markdown structure ideation, `README.md` drafting, and R Markdown (`.Rmd`) formatting suggestions. Prompts used are documented verbatim in `AI_Prompts_Appendix.md`. I verified outputs by executing `retail_kpi_summary.R` in R 4.6.2, knitting this `.Rmd` document cleanly via `knitr`/`rmarkdown`, and checking rendered output in browser and GitHub previews. All final calculations are done by myself. I am responsible for the accuracy and originality of this work.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.width = 8.5, fig.height = 4.2)
+source("retail_kpi_summary.R")
+```
+
+# Purpose
+
+`retail_kpi_summary.R` is a self-contained Base-R analytics module designed to simulate a reproducible synthetic retail transaction dataset and compute regional sales Key Performance Indicators (KPIs). It demonstrates clean modular function design, explicit input validation, and transparent documentation for collaborative R data-science repositories.
+
+## Inputs
+
+The script defines two primary functions with explicit, validated parameters:
+
+| Function | Argument | Type | Default | Description |
+| :--- | :--- | :--- | :---: | :--- |
+| `generate_synthetic_retail()` | `n` | Integer | `240L` | Number of synthetic retail transactions to generate |
+| `generate_synthetic_retail()` | `seed` | Integer | `400L` | Random seed ensuring 100% reproducible synthetic output |
+| `summarize_regional_kpis()` | `df` | `data.frame` | — | Data frame containing required columns `Region`, `Units`, and `Revenue` |
+
+## Processing Logic & Example Execution
+
+### Step 1: Generate Reproducible Synthetic Transactions
+
+```{r generate-data}
+# Generate 240 reproducible synthetic retail transactions
+retail_df <- generate_synthetic_retail(n = 240L, seed = 400L)
+
+# Inspect dataset dimensions and first 6 records
+cat(sprintf("Dimensions: %d rows x %d columns\n", nrow(retail_df), ncol(retail_df)))
+knitr::kable(head(retail_df, 6), caption = "Sample of Generated Synthetic Retail Transactions")
+```
+
+### Step 2: Compute Regional KPI Aggregations
+
+```{r compute-kpis}
+# Compute regional order counts, total units, total revenue, mean, and median order value
+kpi_summary <- summarize_regional_kpis(retail_df)
+
+# Display formatted KPI summary table
+knitr::kable(
+  kpi_summary,
+  format.args = list(big.mark = ","),
+  caption = "Regional Synthetic Retail KPI Summary (Sorted by Total Revenue)"
+)
+```
+
+### Step 3: Visual Verification Plot
+
+```{r plot-kpis, fig.cap="Total Synthetic Retail Revenue by Region (n = 240 Transactions)"}
+library(ggplot2)
+library(scales)
+
+ggplot(kpi_summary, aes(x = reorder(Region, TotalRevenue), y = TotalRevenue, fill = Region)) +
+  geom_col(width = 0.58, show.legend = FALSE) +
+  geom_text(aes(label = dollar(TotalRevenue, accuracy = 1)), vjust = -0.4, fontface = "bold", size = 3.6) +
+  scale_fill_manual(values = c("West" = "#1E40AF", "Central" = "#0284C7", "East" = "#16A34A", "Atlantic" = "#F59E0B")) +
+  scale_y_continuous(labels = dollar_format(), expand = expansion(mult = c(0, 0.16))) +
+  labs(
+    title    = "Synthetic Retail Revenue by Region (Reproducible Seed = 400)",
+    subtitle = sprintf("Total Portfolio Revenue: %s across %d Orders", dollar(sum(kpi_summary$TotalRevenue)), sum(kpi_summary$Orders)),
+    x        = "Region",
+    y        = "Total Revenue (USD)"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", color = "#0F2B5B"))
+```
+
+## Outputs
+
+Running `retail_kpi_summary.R` produces:
+
+1. **Transaction Data Frame (`retail_df`):** 240 synthetic rows with 6 columns (`TransactionID`, `Region`, `Category`, `Units`, `UnitPrice`, `Revenue`) and zero missing values.
+2. **Regional KPI Summary Table (`kpi_summary`):** 4 regional rows reporting `Orders`, `TotalUnits`, `TotalRevenue`, `AvgOrderValue`, and `MedianOrderVal`, sorted in descending order of `TotalRevenue`.
+
+## Validation & Quality Checks
+
+```{r validation}
+# Programmatic sanity checks verifying zero NAs and exact revenue reconciliation
+stopifnot(
+  nrow(retail_df) == 240L,
+  sum(is.na(retail_df)) == 0L,
+  nrow(kpi_summary) == 4L,
+  abs(sum(kpi_summary$TotalRevenue) - sum(retail_df$Revenue)) < 1e-6
+)
+cat("All 4 programmatic sanity assertions PASSED.\n")
+```
+
+## Dependencies & How to Run
+
+- **Core Script:** Base R (`>= 4.2`) — zero external packages required to run `retail_kpi_summary.R`.
+- **Knitting This Report:** `knitr`, `rmarkdown`, `ggplot2`, and `scales`.
+
+```r
+# Run standalone script
+source("retail_kpi_summary.R")
+
+# Render this R Markdown documentation to HTML
+rmarkdown::render("retail_kpi_summary_docs.Rmd")
+```
